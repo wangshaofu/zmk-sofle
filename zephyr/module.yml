@@ -1,3 +1,4 @@
 build:
+  cmake: link
   settings:
      board_root: .
