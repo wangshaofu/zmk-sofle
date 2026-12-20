@@ -1,0 +1,12 @@
+/* Original nice!view uses EXTMODE low. Alternate the common voltage over
+ * SPI even when the status widgets are static. Sharp LS011B7DH03 section
+ * 6-5-2 specifies 57-70 changes/s. 16 ms targets 62.5/s (31.25 Hz COM).
+ * Preserve the shield's 160 x 68 geometry, orientation and 1 MHz bus.
+ */
+&nice_view {
+    compatible = "sharp,ls0xx-vcom";
+    serial-vcom-inversion;
+    serial-vcom-interval = <16>;
+    idle-vcom-interval = <16>;
+    dma-mode;
+};

@@ -11,10 +11,13 @@ manifest:
   projects:
     - name: eyelash_sofle
       url: https://github.com/a741725193/zmk-sofle
-      revision: refactor
+      revision: 504d2a54c861a85a279de6d3a7acf59c335820d4
     - name: nice-view-battery                  # new entry
       remote: infely                           # new entry
-      revision: main                           # new entry
+      revision: a9ebccd6309e21525577dc35fea4eb107bda7cd1                           # new entry
+    - name: zmk-ls0xxvcom-driver
+      url: https://github.com/MickiusMousius/zmk-ls0xxvcom-driver
+      revision: a6b3a6df55129143bdaca9592e903933a41d0dfb
     - name: zmk
       remote: zmkfirmware
       revision: v0.3.0
