@@ -3,6 +3,7 @@
  * Place the last failure there so it remains readable without the split link.
  */
 #include <lvgl.h>
+#include <zephyr/init.h>
 #include <zephyr/sys/printk.h>
 #include <zephyr/sys/byteorder.h>
 #include <zmk/display.h>

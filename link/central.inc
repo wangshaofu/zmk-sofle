@@ -2,6 +2,7 @@
  * Included by the v0.3.0 split central, after its slot definitions.
  */
 #include "report.h"
+struct peripheral_slot *peripheral_slot_for_conn(struct bt_conn *conn);
 
 static unsigned int scan_failures;
 static void scan_retry_cb(struct k_work *work) { start_scanning(); }
