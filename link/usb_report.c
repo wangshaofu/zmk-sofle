@@ -5,7 +5,10 @@
 #include <zephyr/drivers/uart.h>
 #include <zephyr/sys/byteorder.h>
 #include <zephyr/sys/printk.h>
+#include <nrfx.h>
 #include "report.h"
+BUILD_ASSERT(IS_ENABLED(CONFIG_CLOCK_CONTROL_NRF_K32SRC_XTAL));
+BUILD_ASSERT(CONFIG_CLOCK_CONTROL_NRF_ACCURACY == 500);
 BUILD_ASSERT(!DT_SAME_NODE(DT_NODELABEL(cdc_acm_uart), DT_CHOSEN(zmk_studio_rpc_uart)));
 static const struct device *const port = DEVICE_DT_GET(DT_NODELABEL(cdc_acm_uart));
 struct log_item {
@@ -67,6 +70,18 @@ static void reporter(void *a, void *b, void *c) {
         }
         if (n > 0 && n < sizeof(line)) {
             for (int i = 0; i < n; ++i) uart_poll_out(port, line[i]);
+        }
+        /* V2. Read the active LF clock source, not the requested source.
+         * 0 = RC, 1 = crystal, 2 = synthesized, -1 = not running.
+         * The second number is the declared sleep clock tolerance in ppm. */
+        if (item.event == HEARTBEAT) {
+            uint32_t lf = NRF_CLOCK->LFCLKSTAT;
+            int src = (lf & BIT(16)) ? (int)(lf & 3U) : -1;
+            n = snprintk(line, sizeof(line), "SL1,%u,clock,%d,%d\r\n",
+                         item.ms, src, CONFIG_CLOCK_CONTROL_NRF_ACCURACY);
+            if (n > 0 && n < sizeof(line)) {
+                for (int i = 0; i < n; ++i) uart_poll_out(port, line[i]);
+            }
         }
     }
 }
