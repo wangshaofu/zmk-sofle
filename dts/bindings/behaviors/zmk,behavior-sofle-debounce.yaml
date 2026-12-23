@@ -1,0 +1,3 @@
+description: Toggle the Sofle press debounce between Normal and Gaming
+compatible: "zmk,behavior-sofle-debounce"
+include: zero_param.yaml
