@@ -14,9 +14,9 @@ static ssize_t set_remote(struct bt_conn *conn, const struct bt_gatt_attr *attr,
                           uint16_t len, uint16_t offset, uint8_t flags) {
     if (offset) return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
     if (len != 1) return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
-    uint8_t ms = *(const uint8_t *)buf;
-    if (!valid_mode(ms)) return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
-    sofle_set_mode(ms);
+    uint8_t id = *(const uint8_t *)buf;
+    if (!valid_mode(id)) return BT_GATT_ERR(BT_ATT_ERR_VALUE_NOT_ALLOWED);
+    sofle_set_mode(id);
     return len;
 }
 BT_GATT_SERVICE_DEFINE(zz_sofle_mode,
@@ -87,7 +87,7 @@ static void try_peer(struct bt_conn *conn, void *user) {
     if (!is_split(conn) || bt_conn_get_security(conn) < BT_SECURITY_L2 ||
         !atomic_cas(&busy, 0, 1)) return;
     sent_revision = atomic_get(&revision);
-    value = sofle_press_ms();
+    value = sofle_mode_id();
     discover = (struct bt_gatt_discover_params){
         .uuid = &mode_uuid.uuid, .func = found, .start_handle = 1, .end_handle = 0xffff,
         .type = BT_GATT_DISCOVER_CHARACTERISTIC,

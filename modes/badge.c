@@ -18,7 +18,7 @@ static const uint8_t font5[][5] = {
     ['L'-'0']={127,64,64,64,64}, ['M'-'0']={127,2,12,2,127},
     ['N'-'0']={127,4,8,16,127}, ['O'-'0']={62,65,65,65,62},
     ['R'-'0']={127,9,25,41,70}, ['S'-'0']={38,73,73,73,50},
-    ['1'-'0']={0,66,127,64,0}, ['3'-'0']={33,65,69,75,49},
+    ['1'-'0']={0,66,127,64,0}, ['5'-'0']={39,69,69,69,57},
 };
 static void pixel(int x, int y, bool light) {
     pixels[x * HEIGHT + HEIGHT - 1 - y] = light ? lv_color_white() : lv_color_black();
@@ -39,7 +39,7 @@ static void paint(bool game, bool synced) {
         }
     }
     text_at(3, 2, game ? "GAMING" : "NORMAL", !game);
-    text_at(9, 14, game ? "1 MS" : "3 MS", true);
+    text_at(9, 14, game ? "1 MS" : "5 MS", true);
     if (!synced)
         for (int y = 16; y <= 18; ++y)
             for (int x = 37; x <= 39; ++x) pixel(x, y, true);
@@ -53,7 +53,7 @@ static void render(struct k_work *work) {
         lv_canvas_set_buffer(badge, pixels, HEIGHT, WIDTH, LV_IMG_CF_TRUE_COLOR);
         lv_obj_align(badge, LV_ALIGN_TOP_RIGHT, 0, 26);
     }
-    paint(sofle_press_ms() == GAMING_MS, sofle_synced());
+    paint(sofle_mode_id() == MODE_GAMING, sofle_synced());
     lv_obj_invalidate(badge);
 }
 static K_WORK_DEFINE(render_work, render);

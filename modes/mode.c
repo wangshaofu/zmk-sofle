@@ -6,35 +6,36 @@
 #include <zmk/debounce.h>
 #include "mode.h"
 
-BUILD_ASSERT(CONFIG_ZMK_KSCAN_DEBOUNCE_PRESS_MS == NORMAL_MS);
+BUILD_ASSERT(CONFIG_ZMK_KSCAN_DEBOUNCE_PRESS_MS == 5);
 BUILD_ASSERT(CONFIG_ZMK_KSCAN_DEBOUNCE_RELEASE_MS == 5);
 BUILD_ASSERT(IS_ENABLED(CONFIG_ZMK_KSCAN_GPIO_MATRIX) && IS_ENABLED(CONFIG_SETTINGS));
-static atomic_t press_ms = ATOMIC_INIT(NORMAL_MS);
-static atomic_t stored_ms = ATOMIC_INIT(NORMAL_MS);
+static atomic_t mode_id = ATOMIC_INIT(MODE_NORMAL);
+static atomic_t stored_id = ATOMIC_INIT(MODE_NORMAL);
+static const struct zmk_debounce_config gaming = {
+    .debounce_press_ms = 1,
+    .debounce_release_ms = 1,
+};
 
-uint8_t sofle_press_ms(void) { return (uint8_t)atomic_get(&press_ms); }
+uint8_t sofle_mode_id(void) { return (uint8_t)atomic_get(&mode_id); }
 
 void __real_zmk_debounce_update(struct zmk_debounce_state *, bool, int,
                                 const struct zmk_debounce_config *);
 
 void __wrap_zmk_debounce_update(struct zmk_debounce_state *state, bool active, int elapsed,
                                 const struct zmk_debounce_config *cfg) {
-    /* Leave the original accumulator, press history and release threshold intact. */
-    if (!state->pressed && active && sofle_press_ms() == GAMING_MS) {
-        struct zmk_debounce_config fast = *cfg;
-        fast.debounce_press_ms = GAMING_MS;
-        __real_zmk_debounce_update(state, active, elapsed, &fast);
-        return;
+    /* Only transitions use the thresholds. Keep ZMK's per-key history intact. */
+    if (state->pressed != active && sofle_mode_id() == MODE_GAMING) {
+        cfg = &gaming;
     }
     __real_zmk_debounce_update(state, active, elapsed, cfg);
 }
 
 static int read_mode(const char *name, size_t len, settings_read_cb read_cb, void *arg) {
     if (strcmp(name, "ms") != 0) return -ENOENT;
-    uint8_t ms;
-    if (len == sizeof(ms) && read_cb(arg, &ms, sizeof(ms)) == sizeof(ms) && valid_mode(ms)) {
-        atomic_set(&press_ms, ms);
-        atomic_set(&stored_ms, ms);
+    uint8_t id;
+    if (len == sizeof(id) && read_cb(arg, &id, sizeof(id)) == sizeof(id) && valid_mode(id)) {
+        atomic_set(&mode_id, id);
+        atomic_set(&stored_id, id);
     }
     return 0;
 }
@@ -44,10 +45,10 @@ static void save(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(save_work, save);
 static unsigned retries;
 static void save(struct k_work *work) {
-    uint8_t ms = sofle_press_ms();
-    if (ms == atomic_get(&stored_ms)) return;
-    if (!settings_save_one("sofle_mode/ms", &ms, sizeof(ms))) {
-        atomic_set(&stored_ms, ms);
+    uint8_t id = sofle_mode_id();
+    if (id == atomic_get(&stored_id)) return;
+    if (!settings_save_one("sofle_mode/ms", &id, sizeof(id))) {
+        atomic_set(&stored_id, id);
         retries = 0;
     } else if (++retries <= 3) {
         k_work_reschedule(&save_work, K_SECONDS(1));
@@ -56,8 +57,8 @@ static void save(struct k_work *work) {
     }
 }
 
-void sofle_set_mode(uint8_t ms) {
-    if (!valid_mode(ms) || atomic_set(&press_ms, ms) == ms) return;
+void sofle_set_mode(uint8_t id) {
+    if (!valid_mode(id) || atomic_set(&mode_id, id) == id) return;
     /* Never write flash in the scanner or Bluetooth receive callback. */
     k_work_reschedule(&save_work, K_MSEC(450));
 #ifdef CONFIG_ZMK_SPLIT_ROLE_CENTRAL
@@ -75,7 +76,7 @@ static int toggle(struct zmk_behavior_binding *binding, struct zmk_behavior_bind
     int64_t now = k_uptime_get();
     if (now - last >= 350) {
         last = now;
-        sofle_set_mode(sofle_press_ms() == NORMAL_MS ? GAMING_MS : NORMAL_MS);
+        sofle_set_mode(sofle_mode_id() == MODE_NORMAL ? MODE_GAMING : MODE_NORMAL);
     }
     return ZMK_BEHAVIOR_OPAQUE;
 }
