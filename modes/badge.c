@@ -39,7 +39,7 @@ static void paint(bool game, bool synced) {
         }
     }
     text_at(3, 2, game ? "GAMING" : "NORMAL", !game);
-    text_at(game ? 9 : 6, 14, game ? "1 MS" : "15 MS", true);
+    text_at(9, 14, game ? "1 MS" : "5 MS", true);
     if (!synced)
         for (int y = 16; y <= 18; ++y)
             for (int x = 37; x <= 39; ++x) pixel(x, y, true);
